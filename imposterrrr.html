@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Imposter — Pass & Play (Indian)</title>
+<style>
+  /* --- mobile-first dark theme, layout matching screenshots --- */
+  :root{
+    --bg1:#061223; --bg2:#08182b; --card:#0c1624; --muted:#9fb0c9;
+    --accent:#18d26e; --danger:#ff6b6b; --glass: rgba(255,255,255,0.03);
+    --glass-2: rgba(255,255,255,0.02);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#e8f3ff}
+  .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+  .app{width:100%;max-width:430px;border-radius:16px;padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 12px 40px rgba(2,6,23,0.7);border:1px solid rgba(255,255,255,0.03)}
+  header{display:flex;align-items:center;justify-content:space-between}
+  header .title{font-weight:800;font-size:18px}
+  header .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .top-right{font-size:12px;color:var(--muted);text-align:right}
+  .board{margin-top:14px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));border-radius:12px;padding:18px;border:1px solid var(--glass-2);min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+  .role-pill{font-size:12px;color:var(--muted)}
+  .big-word{font-weight:900;font-size:44px;letter-spacing:0.6px}
+  .hint{color:var(--muted);font-size:13px;margin-top:6px}
+  .controls{display:flex;gap:10px;margin-top:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .left-col{display:flex;gap:8px;align-items:center}
+  .btn{background:linear-gradient(180deg,#18d26e,#0c8f48);padding:12px 14px;border-radius:10px;border:none;color:#061a0f;font-weight:800;cursor:pointer;min-width:140px;box-shadow:0 8px 18px rgba(10,80,40,0.18)}
+  .btn-secondary{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:10px 12px;border-radius:10px;color:#dbe9ff;cursor:pointer}
+  .small{font-size:13px;color:var(--muted)}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:12px}
+  select,input[type=number]{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;margin-top:6px}
+  .progress{font-size:12px;color:var(--muted);margin-top:6px}
+  footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .settings{background:var(--glass);padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);cursor:pointer}
+  /* Reveal card look */
+  .card-face{width:100%;padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));border:1px solid rgba(255,255,255,0.02)}
+  .imposter-badge{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,80,80,0.12);color:var(--danger);font-weight:700;border:1px solid rgba(255,80,80,0.12)}
+  @media(min-width:720px){
+    .big-word{font-size:56px}
+    .app{max-width:520px}
+    .btn{min-width:200px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app" id="app">
+
+    <header>
+      <div>
+        <div class="title">IMPOSTER</div>
+        <div class="sub">Pass & Play · Indian Categories</div>
+      </div>
+      <div class="top-right">
+        v1.1<br><span style="color:var(--muted);font-size:12px">Made for VS Code</span>
+      </div>
+    </header>
+
+    <!-- Main board -->
+    <div class="board" id="board">
+      <div class="role-pill" id="playerLabel">Player 1 of 4</div>
+
+      <div class="card-face" id="cardFace">
+        <div class="big-word" id="displayMain">Sus Out the Imposter!</div>
+        <div class="hint" id="displaySub">All but one player will see the secret word. Give single-word clues & find the imposter.</div>
+      </div>
+
+      <div class="progress" id="progressText">Setup ready — choose players & category then Start</div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <div style="flex:1;min-width:160px">
+        <label># Players</label>
+        <input id="playerCount" type="number" min="3" max="12" value="5">
+        <label>Category</label>
+        <select id="categorySelect">
+          <option value="bollywood">Bollywood (actors/movies)</option>
+          <option value="places">Places (India)</option>
+          <option value="cricket">Cricket (players/terms)</option>
+          <option value="food">Food & Sweets</option>
+          <option value="random">Random Indian Nouns</option>
+        </select>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;min-width:160px">
+        <button class="btn" id="mainBtn">Start</button>
+        <button class="btn-secondary" id="customBtn">Custom Words</button>
+      </div>
+    </div>
+
+    <footer>
+      <div class="small">Keep clues one word. No pointing at phone!</div>
+      <div class="settings" id="resetBtn">Reset</div>
+    </footer>
+
+  </div>
+</div>
+
+<!-- Custom words modal (hidden by default) -->
+<div id="modal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.6);backdrop-filter:blur(4px);align-items:center;justify-content:center">
+  <div style="background:linear-gradient(180deg,#0d1b28,#07101a);padding:18px;border-radius:12px;max-width:420px;width:94%;border:1px solid rgba(255,255,255,0.03)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:800;">Custom Words</div>
+      <div style="color:var(--muted);font-size:13px">comma or newline separated</div>
+    </div>
+    <textarea id="customInput" style="width:100%;height:120px;margin-top:12px;padding:12px;border-radius:10px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.03)"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn-secondary" id="modalClose">Cancel</button>
+      <button class="btn" id="modalSave">Save & Use</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Word lists (Indian oriented) ===== */
+const WORDS = {
+  bollywood: [
+    "Shah Rukh Khan","Salman Khan","Amitabh Bachchan","Dunki","3 Idiots","Dilwale",
+    "Karan Johar","Item Song","Masala","Sangeet","Bollywood"
+  ],
+  places: [
+    "Mumbai","Delhi","Kolkata","Chennai","Varanasi","Goa","Taj Mahal","Charminar","Gateway of India","Hawa Mahal"
+  ],
+  cricket: [
+    "Sachin","Dhoni","Virat","Century","Duck","Bouncer","Pitch","Boundary","IPL","All-Rounder"
+  ],
+  food: [
+    "Biryani","Dosa","Samosa","Chai","Lassi","Gulab Jamun","Pani Puri","Vada Pav","Rasgulla","Paratha"
+  ],
+  random: [
+    "Rangoli","Rickshaw","Temple","Diwali","Holi","Mehendi","Thali","Puja","Dabbawala","Auto"
+  ]
+};
+
+const IMPOSTER_HINTS = [
+  "Act normal 😉","You don't know the word — bluff it","Ask about details","Blend in — don't be obvious","Keep it subtle"
+];
+
+/* ===== State ===== */
+let state = 'lobby'; // lobby, revealing, clues, result
+let playerCount = 5;
+let players = [];
+let imposterIndex = -1;
+let wordForRound = '';
+let currentPlayer = 0;
+let roles = [];
+let customWords = null;
+
+/* ===== UI refs ===== */
+const playerCountEl = document.getElementById('playerCount');
+const categorySel = document.getElementById('categorySelect');
+const mainBtn = document.getElementById('mainBtn');
+const customBtn = document.getElementById('customBtn');
+const displayMain = document.getElementById('displayMain');
+const displaySub = document.getElementById('displaySub');
+const playerLabel = document.getElementById('playerLabel');
+const progressText = document.getElementById('progressText');
+const modal = document.getElementById('modal');
+const modalClose = document.getElementById('modalClose');
+const modalSave = document.getElementById('modalSave');
+const customInput = document.getElementById('customInput');
+const resetBtn = document.getElementById('resetBtn');
+
+/* ===== Helpers ===== */
+const randInt = n => Math.floor(Math.random()*n);
+const choose = arr => arr[Math.floor(Math.random()*arr.length)];
+function sanitizeWords(text){
+  return text.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean);
+}
+
+/* ===== Setup / Start round ===== */
+function initRound(){
+  playerCount = Math.max(3, Math.min(12, parseInt(playerCountEl.value)||5));
+  playerCountEl.value = playerCount;
+  players = Array.from({length:playerCount}, (_,i)=>i+1);
+  imposterIndex = randInt(playerCount);
+  roles = players.map((p,i)=> i===imposterIndex ? 'imposter' : 'player');
+
+  // pick pool
+  const cat = categorySel.value;
+  let pool = [];
+  if(customWords && customWords.length>0){
+    pool = customWords.slice();
+  } else {
+    pool = (WORDS[cat]||[]).slice();
+  }
+  if(pool.length===0){
+    alert('No words available for this category. Add custom words or choose another category.');
+    return false;
+  }
+  wordForRound = choose(pool);
+  currentPlayer = 0;
+  state = 'revealing';
+  updateUIForPlayer();
+  return true;
+}
+
+/* ===== UI updates / flows ===== */
+function updateUIForPlayer(){
+  playerLabel.textContent = `Player ${currentPlayer+1} of ${playerCount}`;
+  progressText.textContent = `Pass device to Player ${currentPlayer+1} — Tap Reveal`;
+  displayMain.style.fontSize = '40px';
+  displayMain.textContent = `Player ${currentPlayer+1}`;
+  displaySub.textContent = 'Tap REVEAL to see your card';
+  mainBtn.textContent = 'Reveal';
+  mainBtn.onclick = handleReveal;
+}
+
+function handleReveal(){
+  if(state === 'lobby'){
+    if(!initRound()) return;
+    return;
+  }
+  if(state === 'revealing'){
+    // show role/word to this player
+    if(roles[currentPlayer] === 'imposter'){
+      displayMain.textContent = 'IMPOSTER';
+      displayMain.style.fontSize = '34px';
+      displaySub.textContent = choose(IMPOSTER_HINTS);
+    } else {
+      displayMain.style.fontSize = '38px';
+      displayMain.textContent = wordForRound;
+      displaySub.textContent = 'You have the word — give a subtle 1-word clue later';
+    }
+    mainBtn.textContent = 'Hide & Pass';
+    progressText.textContent = 'Hide the screen and pass the device';
+    mainBtn.onclick = hideAndNext;
+  } else if(state === 'clues'){
+    // shouldn't happen
+  } else if(state === 'result'){
+    // restart
+    resetToLobby();
+  }
+}
+
+function hideAndNext(){
+  currentPlayer++;
+  if(currentPlayer < playerCount){
+    // show blank ready screen for next player
+    playerLabel.textContent = `Player ${currentPlayer+1} of ${playerCount}`;
+    displayMain.style.fontSize = '40px';
+    displayMain.textContent = `Player ${currentPlayer+1}`;
+    displaySub.textContent = 'Tap REVEAL to see your card';
+    mainBtn.textContent = 'Reveal';
+    mainBtn.onclick = handleReveal;
+    progressText.textContent = `Pass device to Player ${currentPlayer+1}`;
+  } else {
+    // all seen -> clues stage
+    state = 'clues';
+    showClues();
+  }
+}
+
+function showClues(){
+  displayMain.style.fontSize = '36px';
+  displayMain.textContent = 'Time for clues!';
+  displaySub.textContent = 'Each player gives a one-word clue. Then tap Reveal Imposter.';
+  mainBtn.textContent = 'Reveal Imposter';
+  mainBtn.onclick = revealImposter;
+  progressText.textContent = 'Listen to clues, then reveal the imposter';
+}
+
+function revealImposter(){
+  state = 'result';
+  displayMain.style.fontSize = '36px';
+  displayMain.textContent = `Player ${imposterIndex+1} was the Imposter!`;
+  displaySub.textContent = `The secret word was: ${wordForRound}`;
+  mainBtn.textContent = 'Play Again';
+  mainBtn.onclick = () => { resetToLobby(); };
+  progressText.textContent = 'Nice round — start another!';
+}
+
+/* ===== Reset & lobby ===== */
+function resetToLobby(){
+  state = 'lobby';
+  displayMain.style.fontSize = '40px';
+  displayMain.textContent = 'Sus Out the Imposter!';
+  displaySub.textContent = 'All but one player will see the secret word. Choose players & category, then Start.';
+  playerLabel.textContent = `Ready`;
+  progressText.textContent = 'Setup ready — press Start';
+  mainBtn.textContent = 'Start';
+  mainBtn.onclick = () => { initRound(); };
+}
+
+/* ===== Modal handling for custom words ===== */
+customBtn.addEventListener('click', ()=> {
+  customInput.value = (customWords || []).join(', ');
+  modal.style.display = 'flex';
+});
+modalClose.addEventListener('click', ()=> {
+  modal.style.display = 'none';
+});
+modalSave.addEventListener('click', ()=> {
+  const text = customInput.value.trim();
+  if(!text){
+    customWords = null;
+  } else {
+    customWords = sanitizeWords(text);
+    if(customWords.length === 0){
+      alert('No valid words detected. Use comma or newline separated words.');
+      return;
+    }
+  }
+  modal.style.display = 'none';
+  // auto-select custom visually (keeps category value but customWords in use)
+  progressText.textContent = customWords ? `Custom list loaded (${customWords.length} words)` : 'Custom cleared';
+});
+
+/* ===== Reset button ===== */
+resetBtn.addEventListener('click', ()=> {
+  if(confirm('Reset game to lobby?')) {
+    resetToLobby();
+  }
+});
+
+/* ===== Init UI ===== */
+resetToLobby();
+
+/* Keyboard friendly: space triggers reveal/hide when appropriate */
+document.addEventListener('keydown', (e)=> {
+  if(e.key === ' '){
+    e.preventDefault();
+    if(mainBtn && typeof mainBtn.onclick === 'function') mainBtn.onclick();
+  }
+});
+</script>
+</body>
+</html>
